@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחשבון ROI לשיווק דיגיטלי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --text: #1a2233;
+    --muted: #5d6779;
+    --border: #e2e7f0;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --baseline: #94a3b8;
+    --profit: #15803d;
+    --profit-soft: #ecfdf3;
+    --loss: #c62828;
+    --loss-soft: #fdeeee;
+    --warn: #a15c00;
+    --warn-soft: #fff6e5;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Heebo", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 16px 40px; }
+
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  h1 { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subtitle { margin: 0; color: var(--muted); }
+  .print-btn {
+    flex-shrink: 0; font: inherit; font-size: 0.9rem; font-weight: 500;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 14px; cursor: pointer;
+  }
+  .print-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .panel + .panel, .panel + section, section + section { margin-top: 18px; }
+  h2 { font-size: 1.15rem; font-weight: 700; margin: 0 0 14px; }
+
+  /* Form */
+  .fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .field label { display: block; font-weight: 500; font-size: 0.95rem; margin-bottom: 6px; }
+  .input-box { position: relative; }
+  .input-box input {
+    width: 100%; font: inherit; font-size: 1.1rem; font-weight: 500;
+    padding: 10px 14px 10px 38px; border: 1.5px solid var(--border); border-radius: 10px;
+    background: #fff; color: var(--text); direction: ltr; text-align: right;
+    -moz-appearance: textfield; appearance: textfield;
+  }
+  .input-box input::-webkit-outer-spin-button,
+  .input-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .input-box input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .input-box .unit { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 500; pointer-events: none; }
+  .field.has-error input { border-color: var(--loss); background: var(--loss-soft); }
+  .field.has-error input:focus { box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.15); }
+  .field.has-warn input { border-color: #e0a030; }
+  .msg { min-height: 1.35em; font-size: 0.85rem; margin-top: 5px; }
+  .field.has-error .msg { color: var(--loss); font-weight: 500; }
+  .field.has-warn .msg { color: var(--warn); }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+  .card .label { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+  .card .value { font-size: 1.55rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .note { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+  .card.key { grid-column: span 1; }
+  .card.big .value { font-size: 2rem; font-weight: 800; }
+  .num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+  .card.is-profit { background: var(--profit-soft); border-color: #bfe6cc; }
+  .card.is-profit .value { color: var(--profit); }
+  .card.is-loss { background: var(--loss-soft); border-color: #f3c2c2; }
+  .card.is-loss .value { color: var(--loss); }
+  .tag { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 1px 9px; border-radius: 999px; margin-inline-start: 6px; vertical-align: middle; }
+  .is-profit .tag { background: var(--profit); color: #fff; }
+  .is-loss .tag { background: var(--loss); color: #fff; }
+
+  .results-blocked { text-align: center; color: var(--muted); padding: 30px 16px; }
+  .is-invalid #results { display: none; }
+  #blocked { display: none; }
+  .is-invalid #blocked { display: block; }
+
+  /* Chart */
+  .chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chart-head h2 { margin: 0; }
+  .legend { display: flex; gap: 16px; font-size: 0.88rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+  .legend .l-proj i { background: var(--accent); }
+  .legend .l-base i { background: repeating-linear-gradient(90deg, var(--baseline) 0 5px, transparent 5px 8px); }
+  .chart-box { position: relative; width: 100%; touch-action: pan-y; }
+  .chart-box svg { display: block; width: 100%; direction: ltr; }
+  .chart-box text { font-family: inherit; fill: var(--muted); font-size: 12px; }
+  .tip {
+    position: absolute; top: 6px; pointer-events: none; background: #1a2233; color: #fff;
+    border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap; opacity: 0;
+    transition: opacity .12s; box-shadow: 0 6px 18px rgba(0,0,0,.18); direction: rtl;
+  }
+  .tip.show { opacity: 1; }
+  .tip b { display: block; margin-bottom: 2px; }
+  .tip .row { display: flex; align-items: center; gap: 6px; }
+  .tip .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* Explanation */
+  .how ol { margin: 0; padding-inline-start: 22px; }
+  .how li { margin-bottom: 8px; }
+  .how li:last-child { margin-bottom: 0; }
+  .how strong { font-weight: 700; }
+
+  footer { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 26px; }
+
+  @media (max-width: 860px) {
+    .fields { grid-template-columns: repeat(2, 1fr); }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding-top: 20px; }
+    header { flex-direction: column; gap: 10px; }
+    .fields { grid-template-columns: 1fr; gap: 8px; }
+    .cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card { padding: 13px 14px; }
+    .card .value { font-size: 1.2rem; }
+    .card.big { grid-column: span 2; }
+    .card.big .value { font-size: 1.7rem; }
+    .panel { padding: 16px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .print-btn { display: none; }
+    .panel, .card { box-shadow: none; break-inside: avoid; }
+    .wrap { padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div>
+      <h1>מחשבון ROI לשיווק דיגיטלי</h1>
+      <p class="subtitle">כמה ההשקעה בשיווק תחזיר לעסק שלך בשנה הקרובה</p>
+    </div>
+    <button type="button" class="print-btn" onclick="window.print()">הדפסה / שמירה כ-PDF</button>
+  </header>
+
+  <form class="panel" id="form" novalidate onsubmit="return false">
+    <h2>הנתונים של העסק</h2>
+    <div class="fields">
+      <div class="field" data-key="revenue">
+        <label for="revenue">הכנסות חודשיות נוכחיות</label>
+        <div class="input-box">
+          <input id="revenue" type="number" inputmode="decimal" min="0" step="any" value="100000" aria-describedby="revenue-msg">
+          <span class="unit">₪</span>
+        </div>
+        <div class="msg" id="revenue-msg" aria-live="polite"></div>
+      </div>
+      <div class="field" data-key="budget">
+        <label for="budget">תקציב שיווק חודשי</label>
+        <div class="input-box">
+          <input id="budget" type="number" inputmode="decimal" min="0" step="any" value="5000" aria-describedby="budget-msg">
+          <span class="unit">₪</span>
+        </div>
+        <div class="msg" id="budget-msg" aria-live="polite"></div>
+      </div>
+      <div class="field" data-key="growth">
+        <label for="growth">צמיחה חודשית צפויה</label>
+        <div class="input-box">
+          <input id="growth" type="number" inputmode="decimal" min="0" step="any" value="3" aria-describedby="growth-msg">
+          <span class="unit">%</span>
+        </div>
+        <div class="msg" id="growth-msg" aria-live="polite"></div>
+      </div>
+      <div class="field" data-key="margin">
+        <label for="margin">אחוז רווח גולמי</label>
+        <div class="input-box">
+          <input id="margin" type="number" inputmode="decimal" min="0" max="100" step="any" value="40" aria-describedby="margin-msg">
+          <span class="unit">%</span>
+        </div>
+        <div class="msg" id="margin-msg" aria-live="polite"></div>
+      </div>
+    </div>
+  </form>
+
+  <div class="panel results-blocked" id="blocked">יש לתקן את השדות המסומנים כדי לראות את התוצאות.</div>
+
+  <div id="results">
+    <section>
+      <div class="cards">
+        <div class="card"><div class="label">הכנסות בחודש 3</div><div class="value"><span class="num" id="m3"></span></div><div class="note" id="m3-note"></div></div>
+        <div class="card"><div class="label">הכנסות בחודש 6</div><div class="value"><span class="num" id="m6"></span></div><div class="note" id="m6-note"></div></div>
+        <div class="card"><div class="label">הכנסות בחודש 12</div><div class="value"><span class="num" id="m12"></span></div><div class="note" id="m12-note"></div></div>
+        <div class="card"><div class="label">הכנסות נוספות בשנה</div><div class="value"><span class="num" id="extra"></span></div><div class="note">סך התוספת בחודשים 1–12</div></div>
+        <div class="card"><div class="label">רווח גולמי נוסף</div><div class="value"><span class="num" id="gross"></span></div><div class="note" id="gross-note"></div></div>
+        <div class="card"><div class="label">עלות שיווק שנתית</div><div class="value"><span class="num" id="cost"></span></div><div class="note" id="cost-note"></div></div>
+        <div class="card big" id="net-card"><div class="label"><span id="net-label">רווח נקי</span><span class="tag" id="net-tag"></span></div><div class="value"><span class="num" id="net"></span></div><div class="note">רווח גולמי נוסף פחות עלות השיווק</div></div>
+        <div class="card big" id="roi-card"><div class="label">ROI – תשואה על ההשקעה</div><div class="value"><span class="num" id="roi"></span></div><div class="note" id="roi-note"></div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="chart-head">
+        <h2>הכנסות חודשיות לאורך 12 חודשים</h2>
+        <div class="legend">
+          <span class="l-proj"><i></i>הכנסות צפויות</span>
+          <span class="l-base"><i></i>ההכנסות היום</span>
+        </div>
+      </div>
+      <div class="chart-box" id="chart">
+        <div class="tip" id="tip"></div>
+      </div>
+    </section>
+
+    <section class="panel how">
+      <h2>איך חישבנו</h2>
+      <ol>
+        <li><strong>הכנסות בכל חודש:</strong> לוקחים את ההכנסות של היום ומגדילים אותן באחוז הצמיחה, חודש אחרי חודש. כל חודש גדל ביחס לחודש שלפניו (צמיחה מצטברת).</li>
+        <li><strong>הכנסות נוספות בשנה:</strong> בכל אחד מ-12 החודשים בודקים בכמה ההכנסות גבוהות מההכנסות של היום, ומחברים את כל ההפרשים.</li>
+        <li><strong>רווח גולמי נוסף:</strong> מההכנסות הנוספות נשאר בכיס רק אחוז הרווח הגולמי. לכן מכפילים את ההכנסות הנוספות באחוז הזה.</li>
+        <li><strong>עלות שיווק שנתית:</strong> תקציב השיווק החודשי כפול 12.</li>
+        <li><strong>רווח או הפסד נקי:</strong> הרווח הגולמי הנוסף פחות עלות השיווק השנתית. אם יוצא מספר שלילי, זה הפסד.</li>
+        <li><strong>ROI:</strong> הרווח או ההפסד הנקי חלקי עלות השיווק השנתית, כפול 100. התוצאה מראה כמה אחוזים הרווחנו (או הפסדנו) על כל שקל שהושקע בשיווק.</li>
+      </ol>
+    </section>
+  </div>
+
+  <footer>הערכה בלבד, לא ייעוץ פיננסי</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var GROWTH_WARN = 20; // % per month above which we show a realism warning
+
+  var fmtInt = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 0 });
+  var fmtCompact = new Intl.NumberFormat("he-IL", { notation: "compact", maximumFractionDigits: 1 });
+
+  function money(v) {
+    var r = Math.round(v);
+    if (Object.is(r, -0)) r = 0;
+    return fmtInt.format(r) + " ₪";
+  }
+
+  var fields = {
+    revenue: document.getElementById("revenue"),
+    budget: document.getElementById("budget"),
+    growth: document.getElementById("growth"),
+    margin: document.getElementById("margin")
+  };
+
+  // Returns { value, error, warn } for one input
+  function check(key) {
+    var el = fields[key];
+    var raw = el.value.trim();
+    if (el.validity && el.validity.badInput) return { error: "יש להזין מספר תקין" };
+    if (raw === "") return { error: "יש למלא את השדה" };
+    var v = Number(raw);
+    if (!isFinite(v)) return { error: "יש להזין מספר תקין" };
+
+    switch (key) {
+      case "revenue":
+        if (v <= 0) return { error: "ההכנסות חייבות להיות גדולות מ-0" };
+        break;
+      case "budget":
+        if (v <= 0) return { error: "תקציב השיווק חייב להיות גדול מ-0" };
+        break;
+      case "growth":
+        if (v < 0) return { error: "הצמיחה לא יכולה להיות שלילית" };
+        if (v > GROWTH_WARN) return { value: v, warn: "צמיחה של מעל " + GROWTH_WARN + "% בחודש היא אופטימית מאוד" };
+        break;
+      case "margin":
+        if (v <= 0) return { error: "הרווח הגולמי חייב להיות גדול מ-0%" };
+        if (v > 100) return { error: "הרווח הגולמי לא יכול להיות מעל 100%" };
+        break;
+    }
+    return { value: v };
+  }
+
+  function showFieldState(key, res) {
+    var field = fields[key].closest(".field");
+    var msg = field.querySelector(".msg");
+    field.classList.toggle("has-error", !!res.error);
+    field.classList.toggle("has-warn", !res.error && !!res.warn);
+    fields[key].setAttribute("aria-invalid", res.error ? "true" : "false");
+    msg.textContent = res.error || res.warn || "";
+  }
+
+  // The formulas, exactly as specified
+  function calculate(R, B, G, M) {
+    var months = [];
+    for (var n = 0; n <= 12; n++) months.push(R * Math.pow(1 + G / 100, n));
+    var extra = 0;
+    for (var k = 1; k <= 12; k++) extra += months[k] - R;
+    var gross = extra * M / 100;
+    var cost = B * 12;
+    var net = gross - cost;
+    var roi = net / cost * 100;
+    return { months: months, extra: extra, gross: gross, cost: cost, net: net, roi: roi };
+  }
+
+  function setText(id, t) { document.getElementById(id).textContent = t; }
+
+  function vsToday(v, R) {
+    var d = Math.round(v - R);
+    return d > 0 ? "‎+" + fmtInt.format(d) + " ₪ לעומת היום" : "ללא שינוי לעומת היום";
+  }
+
+  var lastData = null;
+
+  function update() {
+    var vals = {}, ok = true;
+    Object.keys(fields).forEach(function (key) {
+      var res = check(key);
+      showFieldState(key, res);
+      if (res.error) ok = false; else vals[key] = res.value;
+    });
+
+    document.getElementById("app").classList.toggle("is-invalid", !ok);
+    if (!ok) return;
+
+    var R = vals.revenue, B = vals.budget, G = vals.growth, M = vals.margin;
+    var d = calculate(R, B, G, M);
+
+    setText("m3", money(d.months[3]));   setText("m3-note", vsToday(d.months[3], R));
+    setText("m6", money(d.months[6]));   setText("m6-note", vsToday(d.months[6], R));
+    setText("m12", money(d.months[12])); setText("m12-note", vsToday(d.months[12], R));
+    setText("extra", money(d.extra));
+    setText("gross", money(d.gross));
+    setText("gross-note", M + "% מההכנסות הנוספות");
+    setText("cost", money(d.cost));
+    setText("cost-note", fmtInt.format(Math.round(B)) + " ₪ × 12 חודשים");
+
+    // Net profit / loss
+    var netRounded = Math.round(d.net);
+    var netCard = document.getElementById("net-card");
+    netCard.classList.remove("is-profit", "is-loss");
+    if (netRounded < 0) {
+      netCard.classList.add("is-loss");
+      setText("net-label", "הפסד נקי");
+      setText("net-tag", "הפסד");
+      setText("net", money(Math.abs(d.net)));
+    } else if (netRounded > 0) {
+      netCard.classList.add("is-profit");
+      setText("net-label", "רווח נקי");
+      setText("net-tag", "רווח");
+      setText("net", money(d.net));
+    } else {
+      setText("net-label", "רווח או הפסד נקי");
+      setText("net-tag", "");
+      setText("net", money(0));
+    }
+
+    // ROI
+    var roiRounded = Math.round(d.roi * 10) / 10;
+    if (Object.is(roiRounded, -0)) roiRounded = 0;
+    var roiCard = document.getElementById("roi-card");
+    roiCard.classList.remove("is-profit", "is-loss");
+    var roiText = roiRounded.toFixed(1) + "%";
+    if (roiRounded > 0) roiText = "+" + roiText;
+    setText("roi", roiText);
+    if (roiRounded < 0) {
+      roiCard.classList.add("is-loss");
+      setText("roi-note", "הפסד: כל שקל בשיווק מחזיר פחות ממה שעלה");
+    } else if (roiRounded > 0) {
+      roiCard.classList.add("is-profit");
+      var back = (1 + d.roi / 100);
+      setText("roi-note", "כל שקל בשיווק מחזיר " + back.toFixed(2) + " ₪");
+    } else {
+      setText("roi-note", "נקודת איזון");
+    }
+
+    lastData = { months: d.months, R: R };
+    drawChart();
+  }
+
+  /* ---------- Chart (inline SVG, works offline) ---------- */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var chartBox = document.getElementById("chart");
+  var tip = document.getElementById("tip");
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function niceStep(raw) {
+    var p = Math.pow(10, Math.floor(Math.log10(raw)));
+    var f = raw / p;
+    var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    return nf * p;
+  }
+
+  function drawChart() {
+    if (!lastData) return;
+    var months = lastData.months, R = lastData.R;
+    var old = chartBox.querySelector("svg");
+    if (old) old.remove();
+
+    var W = chartBox.clientWidth || 600;
+    var narrow = W < 520;
+    var H = narrow ? 240 : 300;
+    var pad = { l: narrow ? 52 : 64, r: 14, t: 14, b: 34 };
+    var pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    var maxV = Math.max(months[12], R);
+    var step = niceStep(maxV / 4);
+    var top = Math.ceil(maxV * 1.04 / step) * step;
+
+    var x = function (n) { return pad.l + (n / 12) * pw; };
+    var y = function (v) { return pad.t + ph - (v / top) * ph; };
+
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img",
+      "aria-label": "גרף הכנסות חודשיות: ההכנסות היום מול ההכנסות הצפויות בחודשים 0 עד 12" });
+
+    // Grid + Y labels
+    for (var t = 0; t <= top + 1e-9; t += step) {
+      el("line", { x1: pad.l, x2: W - pad.r, y1: y(t), y2: y(t), stroke: t === 0 ? "#c9d1de" : "#edf0f5", "stroke-width": 1 }, svg);
+      var lbl = el("text", { x: pad.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg);
+      lbl.textContent = t === 0 ? "0" : fmtCompact.format(t);
+    }
+    // X labels
+    for (var n = 0; n <= 12; n++) {
+      if (narrow && n % 2) continue;
+      var xl = el("text", { x: x(n), y: H - pad.b + 18, "text-anchor": "middle" }, svg);
+      xl.textContent = n;
+    }
+    var xt = el("text", { x: pad.l + pw / 2, y: H - 2, "text-anchor": "middle", "font-size": "11" }, svg);
+    xt.textContent = "חודש";
+
+    // Projected area + line
+    var pts = months.map(function (v, i) { return x(i) + "," + y(v); });
+    el("path", { d: "M" + x(0) + "," + y(0) + " L" + pts.join(" L") + " L" + x(12) + "," + y(0) + " Z", fill: "rgba(37,99,235,0.08)" }, svg);
+    // Baseline (today)
+    el("line", { x1: x(0), x2: x(12), y1: y(R), y2: y(R), stroke: "#94a3b8", "stroke-width": 2, "stroke-dasharray": "6 4" }, svg);
+    el("polyline", { points: pts.join(" "), fill: "none", stroke: "#2563eb", "stroke-width": 2.75, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    months.forEach(function (v, i) {
+      el("circle", { cx: x(i), cy: y(v), r: 3, fill: "#fff", stroke: "#2563eb", "stroke-width": 2 }, svg);
+    });
+
+    // Hover layer
+    var hover = el("g", { style: "display:none" }, svg);
+    var vline = el("line", { y1: pad.t, y2: pad.t + ph, stroke: "#c9d1de", "stroke-width": 1 }, hover);
+    var dotP = el("circle", { r: 5.5, fill: "#2563eb", stroke: "#fff", "stroke-width": 2 }, hover);
+    var dotB = el("circle", { r: 4.5, fill: "#94a3b8", stroke: "#fff", "stroke-width": 2 }, hover);
+    var overlay = el("rect", { x: pad.l - 10, y: 0, width: pw + 20, height: H, fill: "transparent" }, svg);
+
+    function show(evt) {
+      var rect = svg.getBoundingClientRect();
+      var px = (evt.clientX - rect.left) * (W / rect.width);
+      var i = Math.max(0, Math.min(12, Math.round((px - pad.l) / pw * 12)));
+      hover.style.display = "";
+      vline.setAttribute("x1", x(i)); vline.setAttribute("x2", x(i));
+      dotP.setAttribute("cx", x(i)); dotP.setAttribute("cy", y(months[i]));
+      dotB.setAttribute("cx", x(i)); dotB.setAttribute("cy", y(R));
+      tip.innerHTML =
+        "<b>חודש " + i + "</b>" +
+        '<div class="row"><span class="dot" style="background:#2563eb"></span>צפוי: <span class="num">' + money(months[i]) + "</span></div>" +
+        '<div class="row"><span class="dot" style="background:#94a3b8"></span>היום: <span class="num">' + money(R) + "</span></div>";
+      tip.classList.add("show");
+      var scale = rect.width / W;
+      var tx = x(i) * scale;
+      var tw = tip.offsetWidth;
+      var left = tx + 14;
+      if (left + tw > rect.width) left = tx - tw - 14;
+      tip.style.left = Math.max(0, left) + "px";
+    }
+    function hide() { hover.style.display = "none"; tip.classList.remove("show"); }
+    overlay.addEventListener("pointermove", show);
+    overlay.addEventListener("pointerdown", show);
+    overlay.addEventListener("pointerleave", hide);
+
+    chartBox.insertBefore(svg, tip);
+  }
+
+  Object.keys(fields).forEach(function (k) { fields[k].addEventListener("input", update); });
+  var resizeTimer;
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawChart, 120); });
+
+  update();
+})();
+</script>
+</body>
+</html>
